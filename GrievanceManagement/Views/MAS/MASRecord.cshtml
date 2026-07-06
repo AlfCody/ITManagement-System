@@ -1,0 +1,94 @@
+﻿@model ITManagement.Models.MASEntry
+
+@{
+    ViewData["Title"] = "Add MAS Item";
+}
+
+<div class="container mt-4">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-6">
+
+            <div class="card shadow">
+
+                <div class="card-header">
+                    <h4>Add New Consumable</h4>
+                </div>
+
+                <div class="card-body">
+
+                    <form asp-action="MASRecord"
+                          method="post">
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Item Name
+                            </label>
+
+                            <input asp-for="ITEM_NAME"
+                                   class="form-control" />
+                        </div>
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Date of Entry
+                            </label>
+
+                            <input asp-for="DATE_OF_ENTRY"
+                                   type="date"
+                                   class="form-control"
+                                   value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Quantity
+                            </label>
+
+                            <input asp-for="TOTAL_QUANTITY"
+                                   type="number"
+                                   class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Unit
+                            </label>
+
+                            <input asp-for="UNIT"
+                                   class="form-control"
+                                   placeholder="PCS / BOX / METER" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Remark
+                            </label>
+
+                            <textarea asp-for="REMARK"
+                                      class="form-control"
+                                      rows="3"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-success">
+                            Save
+                        </button>
+
+                        <a asp-action="MASList"
+                           class="btn btn-secondary">
+                            Back
+                        </a>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

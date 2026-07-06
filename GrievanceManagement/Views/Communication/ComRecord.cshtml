@@ -1,0 +1,53 @@
+﻿@model ITManagement.Models.CommunicationAssets
+
+<h2>Add Communication Asset</h2>
+
+<form asp-action="ComRecord" method="post">
+
+    <partial name="_ValidationScriptsPartial" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="mb-2">
+        <label>Asset ID (OID)</label>
+        <input asp-for="ASSET_ID" class="form-control" />
+    </div>
+
+    <div class="mb-2">
+        <label>Item Name</label>
+        <input asp-for="ITEM_NAME" class="form-control" required />
+    </div>
+
+    <div class="mb-2">
+        <label>Type</label>
+        <input asp-for="ASSET_TYPE" class="form-control" />
+    </div>
+
+    <div class="mb-2">
+        <label>Purchase Date</label>
+        <input asp-for="PURCHASE_DATE" type="date" class="form-control" />
+    </div>
+
+    <div class="mb-2">
+        <label>Quantity</label>
+        <input asp-for="QUANTITY" class="form-control" />
+    </div>
+
+    <div class="mb-2">
+        <label>Location</label>
+        <input asp-for="LOCATION" class="form-control" />
+    </div>
+
+    <div class="mb-2">
+        <label>Remark</label>
+        <input asp-for="REMARK" class="form-control" />
+    </div>
+
+    <div class="mb-2">
+        <label>Status</label>
+        <input asp-for="STATUS" class="form-control" value="ACTIVE" />
+    </div>
+
+    <button type="submit" class="btn btn-success">Save</button>
+    <a asp-action="ComList" class="btn btn-secondary">Back</a>
+
+</form>

@@ -1,0 +1,31 @@
+﻿@model ITManagement.Models.ITInventory
+
+<input type="hidden" id="AssetId" value="@Model.AssetId" />
+
+<label>Asset Type</label>
+<select id="AssetType" class="form-control mb-2">
+    @foreach (var t in new[] { "Computer", "Laptop", "Server", "Printer", "Scanner", "Switch", "Offline UPS", "Online UPS", "Other" })
+    {
+        <option selected="@(Model.AssetType == t)">@t</option>
+    }
+</select>
+
+<label>Model</label>
+<input id="Model" class="form-control mb-2" value="@Model.Model" />
+
+<label>Device Name</label>
+<input id="DeviceName" class="form-control mb-2" value="@Model.DeviceName" />
+
+<div id="pcFields">
+    <label>OS</label>
+    <input id="OS" class="form-control mb-2" value="@Model.OS" />
+
+    <label>RAM</label>
+    <input id="RAM" class="form-control mb-2" value="@Model.RAM" />
+
+    <label>Storage</label>
+    <input id="Storage" class="form-control mb-2" value="@Model.Storage" />
+
+    <label>MS Office</label>
+    <input id="MSOffice" class="form-control mb-2" value="@Model.MSOffice" />
+</div>

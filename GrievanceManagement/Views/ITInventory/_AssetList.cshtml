@@ -1,0 +1,39 @@
+﻿@model IEnumerable<ITManagement.Models.ITInventory>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="text-primary m-0">IT Inventory</h4>
+    <a asp-action="ITRecord" class="btn btn-success btn-sm">+ Add New Asset</a>
+</div>
+
+<input type="text" id="searchInput" class="form-control mb-3" placeholder="Search...">
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<table class="table table-hover shadow-sm">
+    <thead class="table-light">
+        <tr>
+            <th>Asset ID</th>
+            <th>Type</th>
+            <th>Model</th>
+            <th>User</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr class="asset-row"
+                data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item))'
+                style="cursor:pointer;">
+                <td>@item.AssetId</td>
+                <td>@item.AssetType</td>
+                <td>@item.Model</td>
+                <td>@item.EmpName</td>
+                <td>@item.Status</td>
+            </tr>
+        }
+    </tbody>
+</table>

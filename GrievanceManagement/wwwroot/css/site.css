@@ -1,0 +1,95 @@
+/* Full-page background */
+.dashboard-wrapper {
+    background: url('/images/bgi.jpg') no-repeat center center fixed;
+    background-size: inherit;
+    height: calc(100vh - 120px); /* minus header/footer */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  
+}
+/* Dashboard metric cards */
+.card {
+    border-radius: 12px;
+    transition: transform 0.2s ease-in-out;
+}
+
+    .card:hover {
+        transform: translateY(-4px);
+    }
+
+/* Table styles */
+.table th {
+    font-weight: 600;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f9f9f9;
+}
+/* LEft panel scroll*/
+.left-scroll {
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+}
+/* Right panel Scroll*/
+.right-panel {
+    position: sticky;
+    top: 20px;
+}
+
+/* Buttons */
+.btn {
+    border-radius: 6px;
+}
+
+/* Semi-transparent overlay for readability */
+.dashboard-overlay {
+    background: rgba(0, 0, 0, 0.5);
+    padding: 40px;
+    border-radius: 12px;
+    text-align: center;
+    width: 80%;
+    max-width: 600px;
+}
+
+/* Title styling */
+.dashboard-title {
+    color: white;
+    margin-bottom: 30px;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* Buttons */
+.dashboard-links a {
+    display: inline-block;
+    margin: 12px auto;
+    padding: 14px 25px;
+    border-radius: 50px;
+    font-size: 18px;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+.btn-main {
+    background: linear-gradient(135deg,#f37021,#ff8b3d);
+    color: white;
+    font-weight: bold;
+}
+
+    .btn-main:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+.btn-sub {
+    background: white;
+    color: #f37021;
+    border: 2px solid #f37021;
+}
+
+    .btn-sub:hover {
+        background: #f37021;
+        color: white;
+    }

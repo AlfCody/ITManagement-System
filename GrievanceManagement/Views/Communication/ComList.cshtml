@@ -1,0 +1,283 @@
+﻿@model IEnumerable<ITManagement.Models.CommunicationAssets>
+
+@{
+    ViewData["Title"] = "Communication Assets";
+}
+
+<style>
+    .table-fixed {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+        .table-fixed th,
+        .table-fixed td {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+    .col-id {
+        width: 120px;
+    }
+
+    .col-type {
+        width: 120px;
+    }
+
+    .col-name {
+        width: 200px;
+    }
+
+    .col-qty {
+        width: 80px;
+    }
+
+    .col-status {
+        width: 100px;
+        text-align: center;
+    }
+</style>
+
+<div class="container-fluid mt-4">
+    <div class="row">
+
+        <!-- LEFT -->
+        <div class="col-md-6">
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+               
+
+               
+                    <!-- LEFT: Toggle -->
+                    <div class="btn-group">
+                        <a href="/ITInventory/ITList" class="btn btn-sm btn-outline-primary">IT Assets</a>
+                        <a href="/Communication/ComList" class="btn btn-sm btn-primary">Communication</a>
+                    </div>
+
+                    <div>
+                    <!-- Report -->
+                    
+                    <!-- ADD -->
+                    <a asp-action="ComRecord" class="btn btn-success btn-sm">
+                        + Add
+                    </a>
+                    <a asp-action="CommunicationReport"
+                       class="btn btn-info btn-sm">
+                        Report
+                    </a>
+                    </div>
+                
+            </div>
+            <h4 class="text-primary m-0">Communication Assets</h4>
+            <input type="text" id="searchInput" class="form-control mb-2" placeholder="Search...">
+
+            <table class="table table-hover table-fixed">
+                <thead class="table-light">
+                    <tr>
+                        <th class="col-id">SYS ID</th>
+                        <th class="col-name">Item</th>
+                        <th class="col-type">Type</th>
+                        <th class="col-qty">Qty</th>
+                        <th class="col-status">Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="asset-row"
+                            data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item))'
+                            style="cursor:pointer;">
+
+                            <td>@item.SYS_ID</td>
+                            <td>@item.ITEM_NAME</td>
+                            <td>@item.ASSET_TYPE</td>
+                            <td>@item.QUANTITY</td>
+                            <td style="color:@(item.STATUS == "DISPOSED" ? "red" : "inherit")">
+                                @item.STATUS
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="col-md-6">
+
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="text-primary">Details</h4>
+
+                <div id="actionBtns" style="display:none;">
+                    <button id="editBtn" class="btn btn-sm btn-primary" onclick="enableEdit()">Edit</button>
+                    <button class="btn btn-sm btn-success d-none" id="saveBtn" onclick="saveEdit()">Save</button>
+                    <button class="btn btn-sm btn-secondary d-none" id="cancelBtn" onclick="cancelEdit()">Cancel</button>
+                </div>
+            </div>
+
+            <div id="details-panel" class="card p-3">
+                <p class="text-muted">Select item to view details</p>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+
+        // SEARCH
+        document.getElementById("searchInput").addEventListener("keyup", function () {
+            let val = this.value.toLowerCase();
+
+            document.querySelectorAll(".asset-row").forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(val) ? "" : "none";
+            });
+        });
+        function showViewMode() {
+            document.getElementById("editBtn").classList.remove("d-none");
+            document.getElementById("saveBtn").classList.add("d-none");
+            document.getElementById("cancelBtn").classList.add("d-none");
+        }
+
+        function showEditMode() {
+            document.getElementById("editBtn").classList.add("d-none");
+            document.getElementById("saveBtn").classList.remove("d-none");
+            document.getElementById("cancelBtn").classList.remove("d-none");
+        }
+        function cancelEdit() {
+            loadDetails(); // reload original data
+            showViewMode(); // reset buttons
+        }
+        let currentData = null;
+        //EDIT
+                function enableEdit() {
+
+            let d = currentData;
+
+           showEditMode();
+
+            let purchase = d.PURCHASE_DATE ? d.PURCHASE_DATE.split("T")[0] : "";
+
+            document.getElementById("details-panel").innerHTML = `
+
+                <label>Item Name</label>
+                <input class="form-control mb-2" id="ITEM_NAME" value="${d.ITEM_NAME}">
+
+                <label>Type</label>
+                <input class="form-control mb-2" id="ASSET_TYPE" value="${d.ASSET_TYPE ?? ""}">
+
+                <label>Quantity</label>
+                <input class="form-control mb-2" id="QUANTITY" value="${d.QUANTITY}">
+
+                <label>Location</label>
+                <input class="form-control mb-2" id="LOCATION" value="${d.LOCATION ?? ""}">
+
+                <label>Status</label>
+                <select class="form-control mb-2" id="STATUS">
+                    ${["ACTIVE","INACTIVE","MARKED FOR DISPOSAL", "DISPOSED"]
+                        .map(x => `<option ${d.STATUS===x?"selected":""}>${x}</option>`).join("")}
+                </select>
+
+                <label>Purchase Date</label>
+                <input type="date" class="form-control mb-2" id="PURCHASE_DATE" value="${purchase}">
+
+                <label>Remark</label>
+                <textarea class="form-control mb-2" id="REMARK">${d.REMARK ?? ""}</textarea>
+            `;
+        }
+        //save
+                async function saveEdit() {
+
+            let updated = {
+                SYS_ID: currentData.SYS_ID,
+                ITEM_NAME: document.getElementById("ITEM_NAME").value,
+                ASSET_TYPE: document.getElementById("ASSET_TYPE").value,
+                QUANTITY: parseInt(document.getElementById("QUANTITY").value),
+                LOCATION: document.getElementById("LOCATION").value,
+                STATUS: document.getElementById("STATUS").value,
+                PURCHASE_DATE:  document.getElementById("PURCHASE_DATE").value || null,
+                REMARK: document.getElementById("REMARK").value
+            };
+
+            const res = await fetch('/Communication/UpdateCommunication', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updated)
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message || "Update failed");
+            }
+        }
+        // CLICK ROW
+                      document.querySelectorAll(".asset-row").forEach(row => {
+            row.addEventListener("click", function () {
+
+                currentData = JSON.parse(this.dataset.json);
+
+                document.getElementById("actionBtns").style.display = "block";
+
+                loadDetails(); // this already resets state
+            });
+        });
+
+                async function deleteItem(sysId) {
+
+            if (!confirm("This will permanently delete the record. Continue?"))
+                return;
+
+            const res = await fetch('/Communication/DeleteCommunication', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(sysId)
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                alert("Deleted successfully");
+                location.reload();
+            } else {
+                alert(data.message || "Delete failed");
+            }
+        }
+        function loadDetails() {
+            let d = currentData;
+
+            showViewMode();
+
+                let purchase = d.PURCHASE_DATE
+        ? new Date(d.PURCHASE_DATE).toLocaleDateString('en-GB')
+        : "";
+
+            document.getElementById("details-panel").innerHTML = `
+
+                <p><b>SYS ID:</b> ${d.SYS_ID}</p>
+                <p><b>Item:</b> ${d.ITEM_NAME}</p>
+                <p><b>Type:</b> ${d.ASSET_TYPE ?? ""}</p>
+                <p><b>Quantity:</b> ${d.QUANTITY}</p>
+                <p><b>Location:</b> ${d.LOCATION ?? ""}</p>
+                <p><b>Purchase Date:</b> ${purchase}</p>
+                <p><b>Status:</b> ${d.STATUS}</p>
+                <p><b>Remark:</b> ${d.REMARK ?? ""}</p>
+
+                ${d.STATUS === "DISPOSED" ? `
+                    <button class="btn btn-danger btn-sm mt-2"
+                        onclick="deleteItem('${d.SYS_ID}')">
+                        Delete Permanently
+                    </button>
+                ` : ""}
+            `;
+        }
+            
+        
+
+    </script>
+}

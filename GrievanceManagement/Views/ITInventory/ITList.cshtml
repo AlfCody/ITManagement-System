@@ -1,0 +1,542 @@
+﻿@model IEnumerable<ITManagement.Models.ITInventory>
+
+@{
+    ViewData["Title"] = "IT Inventory";
+}
+
+<style>
+    .action-icon {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        margin-left: 10px;
+        opacity: 0.7;
+    }
+
+        .action-icon:hover {
+            opacity: 1;
+        }
+
+    /* ===== TABLE FIX START ===== */
+
+    .table-fixed {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+        .table-fixed th,
+        .table-fixed td {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+        }
+
+        .table-fixed tbody tr {
+            height: 44px;
+        }
+
+    .col-asset {
+        width: 110px;
+    }
+
+    .col-type {
+        width: 90px;
+    }
+
+    .col-model {
+        width: 160px;
+    }
+
+    .col-user {
+        width: 140px;
+    }
+
+    .col-status {
+        width: 80px;
+        text-align: center;
+    }
+
+    /* ===== TABLE FIX END ===== */
+</style>
+
+
+<div class="container-fluid mt-4">
+    <div class="row">
+
+        <!-- LEFT SIDE: List -->
+        <div class="col-md-6">
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+
+                <!-- LEFT: Toggle -->
+                <div class="btn-group">
+                    <a href="/ITInventory/ITList"
+                       class="btn btn-sm btn-primary">
+                        IT Assets
+                    </a>
+
+                    <a href="/Communication/ComList"
+                       class="btn btn-sm btn-outline-primary">
+                        Communication
+                    </a>
+                </div>
+
+                <!-- RIGHT: Actions -->
+                <div>
+                    <a asp-controller="ITInventory"
+                       asp-action="ITRecord"
+                       class="btn btn-success btn-sm">
+                        + Add New Asset
+                    </a>
+
+                    <a asp-controller="ITInventory"
+                       asp-action="ITReport"
+                       class="btn btn-outline-primary btn-sm">
+                        IT Report
+                    </a>
+
+                    <a asp-controller="MAS"
+                       asp-action="MASList"
+                       class="btn btn-warning btn-sm">
+                        MAS Consumables
+                    </a>
+                </div>
+
+            </div>
+
+            <h4 class="text-primary">IT Inventory</h4>
+
+
+            <input type="text" id="searchInput" class="form-control mb-3" placeholder="Search...">
+            @if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+            <div class="left-scroll">
+                <table class="table table-hover shadow-sm table-fixed">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th class="col-asset">Asset ID</th>
+                            <th class="col-type">Type</th>
+                            <th class="col-model">Model</th>
+                            <th class="col-user">User</th>
+                            <th class="col-status">Status</th>
+                        </tr>
+                    </thead>
+
+
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr class="asset-row"
+                            data-json='@Html.Raw(System.Text.Json.JsonSerializer.Serialize(item))'
+                            style="cursor:pointer;">
+                                <td class="col-asset" title="@item.AssetId">@item.AssetId</td>
+                                <td class="col-type" title="@item.AssetType">@item.AssetType</td>
+                                <td class="col-model" title="@item.Model">@item.Model</td>
+                                <td class="col-user" title="@item.EmpName">@item.EmpName</td>
+                                <td class="col-status"
+                                    title="@item.Status"
+                                    style="color:@(item.Status == "Disposed" ? "red" : "inherit");
+                                    font-weight:@(item.Status == "Disposed" ? "bold" : "normal");">
+                                    @item.Status
+                                </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDE: Details Panel -->
+        <div class="col-md-6 right-panel">
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h4 class="text-primary mb-0">Asset Details</h4>
+                <div id="detail-actions" class="d-none">
+                    <img src="/images/edit.png" id="btnEdit" class="action-icon" onclick="enableEdit()">
+                    <img src="/images/save.png" id="btnSave" class="action-icon d-none" onclick="saveEdit()">
+                    <img src="/images/close.png" id="btnCancel" class="action-icon d-none" onclick="loadDetailView()">
+                </div>
+            </div>
+            <div id="updateAlert"></div>
+            <div id="details-panel" class="card shadow-sm p-3">
+                <p class="text-muted">
+                    Select an item from the left to view details here.
+                </p>
+            </div>
+        </div>
+        <div id="toast"
+             style="position: fixed; top: 20px; right: 20px;
+            background: #4CAF50; color: white; padding: 12px 20px;
+            border-radius: 6px; display: none; z-index: 9999;">
+        </div>
+
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        // SEARCH
+        document.getElementById("searchInput").addEventListener("keyup", function () {
+            let value = this.value.toLowerCase();
+            document.querySelectorAll(".asset-row").forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
+            });
+        });
+
+        let currentData = null;
+        // CLICK ROW = LOAD DETAILS
+        document.querySelectorAll(".asset-row").forEach(row => {
+            row.addEventListener("click", function () {
+                currentData = JSON.parse(this.dataset.json);
+                document.getElementById("detail-actions").classList.remove("d-none");
+                showViewModeButtons();
+                loadDetailView();
+            });
+        });
+
+        function showViewModeButtons() {
+            btnEdit.classList.remove("d-none");
+            btnSave.classList.add("d-none");
+            btnCancel.classList.add("d-none");
+        }
+
+        function showEditModeButtons() {
+            btnEdit.classList.add("d-none");
+            btnSave.classList.remove("d-none");
+            btnCancel.classList.remove("d-none");
+        }
+         // DISPLAY MODE VIEW
+        function loadDetailView() {
+            let d = currentData;
+            let purchase = d.PurchaseDate ? d.PurchaseDate.split("T")[0] : "";
+
+            showViewModeButtons();
+
+            document.getElementById("details-panel").innerHTML = `
+                    <div class="detail-group mb-3">
+                            <h5 class="text-secondary">System Info</h5>
+                            <p><b>Asset ID:</b> ${d.AssetId}</p>
+                            <p><b>Type:</b> ${d.AssetType}</p>
+                            <p><b>Model:</b> ${d.Model}</p>
+                            ${d.DeviceName ? `<p><b>Device Name:</b> ${d.DeviceName}</p>`: ""}
+
+                        </div>
+
+                        <div class="detail-group mb-3">
+                            <h5 class="text-secondary">User Info</h5>
+                            ${d.EmpNo ? `<p><b>Employee No:</b> ${d.EmpNo}</p>` : ""}
+                            ${d.EmpName ?`<p><b>Employee Name:</b> ${d.EmpName}</p>`: ""}
+                            ${d.Username ? `<p><b>Username:</b> ${d.Username}</p>` : ""}
+                            ${d.Password ? `
+                            <p><b>Password:</b>
+                            <span id="viewPwd" data-pass="${d.Password}">****</span>
+                            <button class="btn btn-sm btn-outline-secondary" id="toggleViewPwd">Show</button>
+                            </p>
+                            ` : ""}
+                            <p><b>Department:</b> ${d.Department}</p>
+                        </div>
+
+                        <div class="detail-group mb-3">
+                            <h5 class="text-secondary">Technical Info</h5>
+                            ${d.SerialNumber ? `<p><b>Serial Number:</b> ${d.SerialNumber}</p>` : ""}
+                            <p><b>IP Address:</b> ${d.IpAddress}</p>
+                            ${d.MacAddress ? `<p><b>MAC Address:</b> ${d.MacAddress}</p>` : ""}
+                            ${d.OS ? `<p><b>OS:</b> ${d.OS}</p>` : ""}
+                            ${d.RAM ? `<p><b>RAM:</b> ${d.RAM}</p>` : ""}
+                            ${d.Storage ? `<p><b>Storage:</b> ${d.Storage}</p>` : ""}
+                            ${d.MSOffice ? `<p><b>MS Office:</b> ${d.MSOffice}</p>` : ""}
+                            ${d.BatteryType ? `<p><b>Battery:</b> ${d.BatteryType ?? ""}</p>` : ""}
+                            ${d.NormalPort ? `<p><b>Normal Ports:</b> ${d.NormalPort ?? ""}</p>` : ""}
+                            ${d.SFPPort ? `<p><b>SFP Ports:</b> ${d.SFPPort ?? ""}</p>` : ""}
+                            <p><b>Warranty:</b> ${d.WarType}</p>
+                            <p><b>Purchase Date:</b> ${purchase}</p>
+                            ${d.Status ? `<p><b>Status:</b> ${d.Status}</p>` : ""}
+                        </div>
+
+                        <div class="detail-group mb-3">
+                            <h5 class="text-secondary">Notes</h5>
+                            <p><b>Description:</b> ${d.Discription ?? ""}</p>
+                            <p><b>Remark:</b> ${d.Remark ?? ""}</p>
+                        </div>
+                                ${d.Status === "Disposed" ? `
+            <div class="mt-3">
+                <button class="btn btn-danger btn-sm" onclick="deleteAsset('${d.AssetId}')">
+                    Delete Permanently
+                </button>
+            </div>
+        ` : ""}
+                    `;
+        }
+        // EDIT MODE
+                function enableEdit() {
+            let d = currentData;
+                let disposedBanner = d.Status === "Disposed"
+        ? `<div style="background:#ffdddd;color:#b30000;
+                       padding:10px;border-radius:6px;
+                       margin-bottom:10px;font-weight:bold;">
+               ⚠ THIS ASSET IS DISPOSED
+           </div>`
+        : "";
+            let purchase = d.PurchaseDate ? d.PurchaseDate.split("T")[0] : "";
+
+            showEditModeButtons();
+
+                document.getElementById("details-panel").innerHTML = `
+                ${disposedBanner}
+                <div class="detail-group mb-3">
+                    <h5 class="text-secondary">System Info</h5>
+
+                    <label>Type</label>
+                    <select class="form-control mb-2" id="AssetType">
+                        ${["Computer","Laptop","Server","Printer","Audio System","Scanner","Offline UPS","Online UPS","Photocopier","Switch","Bio-metric Machine","Other"]
+                            .map(x => `<option ${d.AssetType===x?"selected":""}>${x}</option>`).join("")}
+                    </select>
+
+                    <label>Model</label>
+                    <input class="form-control mb-2" id="Model" value="${d.Model ?? ""}">
+
+                    <label>Device Name</label>
+                    <input class="form-control mb-2" id="DeviceName" value="${d.DeviceName ?? ""}">
+                </div>
+
+                <div class="detail-group mb-3">
+                    <h5 class="text-secondary">User Info</h5>
+
+                    <label>Employee No</label>
+                    <input class="form-control mb-2" id="EmpNo" value="${d.EmpNo ?? ""}">
+
+                    <label>Employee Name</label>
+                    <input class="form-control mb-2" id="EmpName" value="${d.EmpName ?? ""}">
+
+                    <label>Username</label>
+                    <input class="form-control mb-2" id="Username" value="${d.Username ?? ""}">
+
+                    <label>Password</label>
+                    <input type="password" class="form-control mb-2" id="Password" value="${d.Password ?? ""}">
+
+                    <label>Department</label>
+                    <input class="form-control mb-2" id="Department" value="${d.Department ?? ""}">
+                </div>
+
+                        <div class="detail-group mb-3">
+            <h5 class="text-secondary">Technical Info</h5>
+
+            <label>Serial Number</label>
+            <input class="form-control mb-2" id="SerialNumber" value="${d.SerialNumber ?? ""}">
+
+            <label>IP Address</label>
+            <input class="form-control mb-2" id="IpAddress" value="${d.IpAddress ?? ""}">
+
+            <label>MAC Address</label>
+            <input class="form-control mb-2" id="MacAddress" value="${d.MacAddress ?? ""}">
+
+            <!-- PC FIELDS -->
+            <div id="pcEditFields" style="display:none;">
+                <label>OS</label>
+                <input class="form-control mb-2" id="OS" value="${d.OS ?? ""}">
+
+                <label>RAM</label>
+                <input class="form-control mb-2" id="RAM" value="${d.RAM ?? ""}">
+
+                <label>Storage</label>
+                <input class="form-control mb-2" id="Storage" value="${d.Storage ?? ""}">
+
+                <label>MS Office</label>
+                <input class="form-control mb-2" id="MSOffice" value="${d.MSOffice ?? ""}">
+            </div>
+
+            <!-- UPS FIELDS -->
+            <div id="upsEditFields" style="display:none;">
+                <label>Battery Type</label>
+                <input class="form-control mb-2" id="BatteryType" value="${d.BatteryType ?? ""}">
+            </div>
+
+            <!-- SWITCH FIELDS -->
+            <div id="switchEditFields" style="display:none;">
+                <label>Normal Ports</label>
+                <input class="form-control mb-2" id="NormalPort" value="${d.NormalPort ?? ""}">
+
+                <label>SFP Ports</label>
+                <input class="form-control mb-2" id="SFPPort" value="${d.SFPPort ?? ""}">
+            </div>
+            <label>Purchase Date</label>
+               <input type="date"
+               class="form-control mb-2"
+               id="PurchaseDate"
+               value="${purchase}">
+
+            <label>Warranty Type</label>
+            <select class="form-control mb-2" id="WarType">
+            ${["In Warranty","Out of Warranty","AMC","None"]
+                .map(x => `<option ${d.WarType===x?"selected":""}>${x}</option>`).join("")}
+            </select>
+
+            <label>Status</label>
+            <select class="form-control mb-2" id="Status">
+                 <option ${d.Status==="Active"?"selected":""}>Active</option>
+                 <option ${d.Status==="In-Store"?"selected":""}>In-Store</option>
+                 <option ${d.Status==="Damaged"?"selected":""}>Damaged</option>
+                 <option ${d.Status==="Marked for Disposal"?"selected":""}>Marked for Disposal</option>
+                 <option ${d.Status==="Disposed"?"selected":""}>Disposed</option>
+                    
+            </select>
+        </div>
+
+
+                <div class="detail-group mb-3">
+                    <h5 class="text-secondary">Notes</h5>
+
+                    <label>Description</label>
+                    <textarea class="form-control mb-2" id="Discription">${d.Discription ?? ""}</textarea>
+
+                    <label>Remark</label>
+                    <textarea class="form-control mb-2" id="Remark">${d.Remark ?? ""}</textarea>
+                </div>
+            `;
+                    toggleEditFields(d.AssetType);
+
+        document.getElementById("AssetType").addEventListener("change", function () {
+            toggleEditFields(this.value);
+        });
+
+        }
+                function toggleEditFields(type) {
+            pcEditFields.style.display = "none";
+            upsEditFields.style.display = "none";
+            switchEditFields.style.display = "none";
+
+            if (["Computer", "Laptop", "Server"].includes(type)) {
+                pcEditFields.style.display = "block";
+            }
+
+            if (type === "Offline UPS" || type === "Online UPS") {
+                upsEditFields.style.display = "block";
+            }
+
+            if (type === "Switch") {
+                switchEditFields.style.display = "block";
+            }
+        }
+
+        //delete
+                async function deleteAsset(assetId) {
+
+            if (!confirm("This will permanently delete the asset. Continue?"))
+                return;
+
+            const res = await fetch('/ITInventory/DeleteAsset', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ assetId: assetId })
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                alert("Deleted successfully");
+                location.reload();
+            } else {
+                alert(data.message || "Delete failed");
+            }
+        }
+               async function saveEdit() {
+                    let updated = {
+            AssetId: currentData.AssetId,
+            AssetType: AssetType.value,
+            Model: Model.value,
+            DeviceName: DeviceName.value,
+            EmpNo: EmpNo.value,
+            EmpName: EmpName.value,
+            Username: Username.value,
+            Password: Password.value,
+            Department: Department.value,
+            SerialNumber: SerialNumber.value,
+            IpAddress: IpAddress.value,
+            MacAddress: MacAddress.value,
+            PurchaseDate: PurchaseDate.value || null,
+            WarType: WarType.value,
+            Status: Status.value,
+            Discription: Discription.value,
+            Remark: Remark.value,
+
+            // defaults
+            OS: null,
+            RAM: null,
+            Storage: null,
+            MSOffice: null,
+            BatteryType: null,
+            NormalPort: null,
+            SFPPort: null
+        };
+
+        if (["Computer", "Laptop", "Server"].includes(AssetType.value)) {
+            updated.OS = OS.value || null;
+            updated.RAM = RAM.value || null;
+            updated.Storage = Storage.value || null;
+            updated.MSOffice = MSOffice.value || null;
+        }
+
+        if (AssetType.value === "Offline UPS" || AssetType.value === "Online UPS") {
+            updated.BatteryType = BatteryType.value || null;
+        }
+
+        if (AssetType.value === "Switch") {
+            updated.NormalPort = NormalPort.value || null;
+            updated.SFPPort = SFPPort.value || null;
+        }
+
+
+            const res = await fetch('/ITInventory/UpdateAsset', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updated)
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                location.reload();
+            } else {
+                alert("Update failed");
+            }
+        }
+
+
+
+                document.addEventListener("click", function (e) {
+            if (e.target.id === "toggleViewPwd") {
+                let span = document.getElementById("viewPwd");
+
+                if (span.innerText === "****") {
+                    span.innerText = span.dataset.pass;
+                    e.target.innerText = "Hide";
+                } else {
+                    span.innerText = "****";
+                    e.target.innerText = "Show";
+                }
+            }
+        });
+                document.addEventListener("click", function (e) {
+            if (e.target.id === "toggleEditPwd") {
+                let pwd = document.getElementById("Password");
+
+                if (pwd.type === "password") {
+                    pwd.type = "text";
+                    e.target.innerText = "Hide";
+                } else {
+                    pwd.type = "password";
+                    e.target.innerText = "Show";
+                }
+            }
+        });
+
+        
+    </script>
+}

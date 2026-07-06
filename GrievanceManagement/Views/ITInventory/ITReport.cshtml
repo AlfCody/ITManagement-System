@@ -1,0 +1,297 @@
+﻿@model IEnumerable<ITManagement.Models.ITInventory>
+<style>
+    .report-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .report-table th,
+    .report-table td {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    word-break: break-word;
+    font-size: 12px;
+    padding: 2px;
+}
+
+    .report-table tbody tr {
+        height: 40px;
+    }
+
+    /* Column Width Control */
+    .col-sr { width: 55px; text-align: center; }
+    .col-asset { width: 110px; }
+    .col-type { width: 90px; }
+    .col-model { width: 310px; }
+    .col-dept { width: 100px; }
+    .col-empno { width: 90px;}
+    .col-emp { width: 130px; }
+    .col-status { width: 80px; text-align:center; }
+    .col-war { width: 90px; text-align:center; }
+    .col-ip { width: 80px; }
+    .col-serial { width: 150px; }
+
+    @@media print {
+
+        body {
+            background: white !important;
+        }
+
+        .btn,
+        form,
+        canvas,
+        .sticky-top {
+            display: none !important;
+        }
+        
+        .table-responsive {
+            max-height: none !important;
+            overflow: visible !important;
+        }
+
+        .report-table {
+            width: 100% !important;
+            font-size: 12px;
+        }
+
+        .report-table th,
+        .report-table td {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: unset !important;
+        }
+
+        .card {
+            border: 1px solid #ccc !important;
+            box-shadow: none !important;
+        }
+        .col-sr {
+         width: 60px;
+         text-align: center;
+}
+        @@page {
+            size: landscape;
+            margin: 10mm;
+        }
+    }
+</style>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-2">
+        <select name="assetType" class="form-select form-select-sm">
+            <option value="">Asset Type</option>
+            @foreach (var x in ViewBag.AssetTypes)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["assetType"].ToString() == x)">
+                        @x
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="department" class="form-select form-select-sm">
+            <option value="">Department</option>
+            @foreach (var x in ViewBag.Departments)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["department"].ToString() == x)">
+                    @x
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">Status</option>
+            @foreach (var x in ViewBag.Statuses)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["status"].ToString() == x)">
+                    @x
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-2">
+        <select name="warType" class="form-select form-select-sm">
+            <option value="">Warranty</option>
+            @foreach (var x in ViewBag.WarTypes)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["warType"].ToString() == x)">
+                    @x
+                </option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-2">
+    <input name="search"
+           class="form-control form-control-sm"
+           value="@Context.Request.Query["search"]"
+           placeholder="Search All..." />
+    </div>
+
+    <div class="col-md-2">
+        <input type="hidden" name="showGraph" value="false" />
+        <button class="btn btn-sm btn-primary w-100">Filter</button>
+    </div>
+
+</form>
+<div class="mb-2">
+    <a class="btn btn-sm btn-outline-secondary"
+       href="@Url.Action("ITReport", new {
+           assetType = Context.Request.Query["assetType"],
+           department = Context.Request.Query["department"],
+           status = Context.Request.Query["status"],
+           warType = Context.Request.Query["warType"],
+           search = Context.Request.Query["search"],
+           showGraph = true
+       })">
+        📊 Show Graph
+    </a>
+     <button type="button"
+            class="btn btn-sm btn-outline-dark"
+            onclick="printReport()">
+        🖨 Print / Save PDF
+    </button>
+</div>
+
+<div class="card mb-3 shadow-sm">
+    <div class="card-body">
+        <h6 class="text-muted mb-2">Report Summary</h6>
+
+        <p><b>Total Assets:</b> @ViewBag.TotalCount</p>
+
+        <ul class="mb-0">
+            @foreach (var item in ViewBag.AssetTypeSummary)
+            {
+                <li>
+                    @item.AssetType : @item.Count
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+ 
+
+
+@if (ViewBag.ShowGraph == true)
+{
+    <div class="card mb-3 shadow-sm">
+        <div class="card-body">
+            <h6 class="text-muted mb-2">
+                Assets per Department
+            </h6>
+
+            <canvas id="deptChart" height="120"></canvas>
+        </div>
+    </div>
+}
+
+<div class="table-responsive" style="max-height:70vh; overflow:auto;">
+   <table class="table table-sm table-striped table-bordered report-table">
+        <thead class="table-light sticky-top">
+    <tr>
+        <th class="col-sr">S.No</th>
+        <th class="col-asset">Asset ID</th>
+        <th class="col-type">Type</th>
+        <th class="col-model">Model</th>
+        <th class="col-dept">Department</th>
+        <th class="col-empno">Emp No</th>
+        <th class="col-emp">Emp Name</th>
+        <th class="col-status">Status</th>
+        <th class="col-war">Warranty</th>
+        <th class="col-ip">IP</th>
+        <th class="col-serial">Purchase Date</th>
+    </tr>
+</thead>
+
+        <tbody>
+            @{
+                int srNo = 1;
+            }
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@srNo</td>
+                   <td class="col-asset" title="@item.AssetId">@item.AssetId</td>
+                   <td class="col-type" title="@item.AssetType">@item.AssetType</td>
+                   <td class="col-model" title="@item.Model">@item.Model</td>
+                   <td class="col-dept" title="@item.Department">@item.Department</td>
+                   <td class="col-empno" title="@item.EmpNo">@item.EmpNo</td>
+                   <td class="col-emp" title="@item.EmpName">@item.EmpName</td>
+                   <td class="col-status" title="@item.Status">@item.Status</td>
+                   <td class="col-war" title="@item.WarType">@item.WarType</td>
+                   <td class="col-ip" title="@item.IpAddress">@item.IpAddress</td>
+                  <td class="col-serial" title="@item.PurchaseDate">@item.PurchaseDate?.ToString("dd-MMM-yyyy")
+</td>
+                </tr>
+                srNo++;
+            }
+        </tbody>
+    </table>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    function printReport() {
+        window.print();
+    }
+</script>
+@if (ViewBag.ShowGraph == true)
+{
+<script>
+   const graphData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.GraphData ?? new object[0]));
+
+// Get unique departments (X-axis)
+const departments = [...new Set(graphData.map(x => x.Department))];
+
+// Get unique asset types (datasets)
+const assetTypes = [...new Set(graphData.map(x => x.AssetType))];
+
+// Build datasets
+const datasets = assetTypes.map(type => {
+    return {
+        label: type,
+        data: departments.map(dep => {
+            const item = graphData.find(x => x.Department === dep && x.AssetType === type);
+            return item ? item.Count : 0;
+        })
+    };
+});
+
+// Create chart
+new Chart(document.getElementById('deptChart'), {
+    type: 'bar',
+    data: {
+        labels: departments,
+        datasets: datasets
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+        scales: {
+            x: {
+                stacked: true
+            },
+            y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: {
+                    precision: 0
+                }
+            }
+        }
+    }
+});
+</script>
+}

@@ -1,0 +1,409 @@
+﻿@model IEnumerable<ITManagement.Models.CommunicationAssets>
+
+<style>
+    .report-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .report-table th,
+    .report-table td {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle;
+    }
+
+    .report-table tbody tr {
+        height: 40px;
+    }
+
+    /* Column Widths */
+    .col-sr {
+        width: 60px;
+        text-align: center;
+    }
+
+    .col-sys {
+        width: 120px;
+    }
+
+    .col-asset {
+        width: 120px;
+    }
+
+    .col-item {
+        width: 220px;
+    }
+
+    .col-type {
+        width: 130px;
+    }
+
+    .col-qty {
+        width: 80px;
+        text-align: center;
+    }
+
+    .col-location {
+        width: 150px;
+    }
+
+    .col-status {
+        width: 110px;
+        text-align: center;
+    }
+
+    .col-remark {
+        width: 220px;
+    }
+
+    .col-date {
+        width: 140px;
+    }
+
+    @@media print {
+
+        body {
+            background: white !important;
+        }
+
+        .btn,
+        form,
+        canvas,
+        .sticky-top {
+            display: none !important;
+        }
+
+        .table-responsive {
+            max-height: none !important;
+            overflow: visible !important;
+        }
+
+        .report-table {
+            width: 100% !important;
+            font-size: 12px;
+        }
+
+        .report-table th,
+        .report-table td {
+            white-space: normal !important;
+            overflow: visible !important;
+            text-overflow: unset !important;
+        }
+
+        .card {
+            border: 1px solid #ccc !important;
+            box-shadow: none !important;
+        }
+
+        @@page {
+            size: landscape;
+            margin: 10mm;
+        }
+    }
+</style>
+
+<form method="get" class="row g-2 mb-3">
+
+    <div class="col-md-3">
+        <select name="assetType" class="form-select form-select-sm">
+
+            <option value="">Asset Type</option>
+
+            @foreach (var x in ViewBag.AssetTypes)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["assetType"].ToString() == x)">
+                    @x
+                </option>
+            }
+
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <select name="location" class="form-select form-select-sm">
+
+            <option value="">Location</option>
+
+            @foreach (var x in ViewBag.Locations)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["location"].ToString() == x)">
+                    @x
+                </option>
+            }
+
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <select name="status" class="form-select form-select-sm">
+
+            <option value="">Status</option>
+
+            @foreach (var x in ViewBag.Statuses)
+            {
+                <option value="@x"
+                        selected="@(Context.Request.Query["status"].ToString() == x)">
+                    @x
+                </option>
+            }
+
+        </select>
+    </div>
+
+    <div class="col-md-3">
+        <button class="btn btn-sm btn-primary w-100">
+            Filter
+        </button>
+    </div>
+
+</form>
+
+<div class="mb-2 d-flex gap-2">
+
+    <a class="btn btn-sm btn-outline-secondary"
+       href="@Url.Action("CommunicationReport", new {
+           assetType = Context.Request.Query["assetType"],
+           location = Context.Request.Query["location"],
+           status = Context.Request.Query["status"],
+           showGraph = true
+       })">
+        📊 Show Graph
+    </a>
+
+    <button type="button"
+            class="btn btn-sm btn-outline-dark"
+            onclick="printReport()">
+        🖨 Print / Save PDF
+    </button>
+
+</div>
+
+<div class="card mb-3 shadow-sm">
+    <div class="card-body">
+
+        <h6 class="text-muted mb-2">
+            Communication Assets Summary
+        </h6>
+
+        <p>
+            <b>Total Assets:</b> @ViewBag.TotalCount
+        </p>
+
+        <ul class="mb-0">
+
+            @foreach (var item in ViewBag.AssetTypeSummary)
+            {
+                <li>
+                    @item.AssetType : @item.Count
+                </li>
+            }
+
+        </ul>
+
+    </div>
+</div>
+
+@if (ViewBag.ShowGraph == true)
+{
+    <div class="card mb-3 shadow-sm">
+
+        <div class="card-body">
+
+            <h6 class="text-muted mb-2">
+                Communication Assets by Location
+            </h6>
+
+            <canvas id="locationChart" height="120"></canvas>
+
+        </div>
+
+    </div>
+}
+
+<div class="table-responsive"
+     style="max-height:70vh; overflow:auto;">
+
+    <table class="table table-sm table-striped table-bordered report-table">
+
+        <thead class="table-light sticky-top">
+
+            <tr>
+
+                <th class="col-sr">S.No</th>
+
+                <th class="col-asset">Asset ID</th>
+
+                <th class="col-item">Item Name</th>
+
+                <th class="col-type">Type</th>
+
+                <th class="col-qty">Qty</th>
+
+                <th class="col-location">Location</th>
+
+                <th class="col-status">Status</th>
+
+                <th class="col-remark">Remark</th>
+
+                <th class="col-date">Purchase Date</th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            @{
+                int srNo = 1;
+            }
+
+            @foreach (var item in Model)
+            {
+                <tr>
+
+                    <td class="col-sr">
+                        @srNo
+                    </td>
+
+                    <td class="col-asset"
+                        title="@item.ASSET_ID">
+                        @item.ASSET_ID
+                    </td>
+
+                    <td class="col-item"
+                        title="@item.ITEM_NAME">
+                        @item.ITEM_NAME
+                    </td>
+
+                    <td class="col-type"
+                        title="@item.ASSET_TYPE">
+                        @item.ASSET_TYPE
+                    </td>
+
+                    <td class="col-qty"
+                        title="@item.QUANTITY">
+                        @item.QUANTITY
+                    </td>
+
+                    <td class="col-location"
+                        title="@item.LOCATION">
+                        @item.LOCATION
+                    </td>
+
+                    <td class="col-status"
+                        title="@item.STATUS">
+                        @item.STATUS
+                    </td>
+
+                    <td class="col-remark"
+                        title="@item.REMARK">
+                        @item.REMARK
+                    </td>
+
+                    <td class="col-date"
+                        title="@item.PURCHASE_DATE">
+
+                        @item.PURCHASE_DATE?.ToString("dd-MMM-yyyy")
+
+                    </td>
+
+                </tr>
+
+                
+                    srNo++;
+                
+            }
+
+        </tbody>
+
+    </table>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    function printReport() {
+        window.print();
+    }
+</script>
+
+@if (ViewBag.ShowGraph == true)
+{
+<script>
+
+const graphData =
+@Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    ViewBag.GraphData ?? new object[0]
+));
+
+const locations =
+[...new Set(graphData.map(x => x.Location))];
+
+const assetTypes =
+[...new Set(graphData.map(x => x.AssetType))];
+
+const datasets = assetTypes.map(type => {
+
+    return {
+
+        label: type,
+
+        data: locations.map(loc => {
+
+            const item = graphData.find(
+                x => x.Location === loc &&
+                     x.AssetType === type
+            );
+
+            return item ? item.Count : 0;
+        })
+
+    };
+
+});
+
+new Chart(document.getElementById('locationChart'), {
+
+    type: 'bar',
+
+    data: {
+        labels: locations,
+        datasets: datasets
+    },
+
+    options: {
+
+        responsive: true,
+
+        plugins: {
+            legend: {
+                position: 'top'
+            }
+        },
+
+        scales: {
+
+            x: {
+                stacked: true
+            },
+
+            y: {
+                stacked: true,
+                beginAtZero: true,
+                ticks: {
+                    precision: 0
+                }
+            }
+
+        }
+    }
+
+});
+
+</script>
+}

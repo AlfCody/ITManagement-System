@@ -1,0 +1,220 @@
+﻿@model ITManagement.Models.MASEntry
+
+@{
+    ViewData["Title"] = "MAS Details";
+
+    var history =
+        ViewBag.History as List<ITManagement.Models.MASTransaction>;
+
+}
+
+<div class="card shadow">
+
+    <div class="card-header">
+
+        <div class="d-flex justify-content-between">
+
+            <div>
+                <h3>@Model.ITEM_NAME</h3>
+                <small>@Model.ITEM_ID</small>
+            </div>
+
+            <div>
+                <a asp-action="MASList"
+                   class="btn btn-secondary">
+                    Back
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card-body">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success">
+                @TempData["Success"]
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger">
+                @TempData["Error"]
+            </div>
+        }
+        <div class="row mb-4">
+
+            <div class="col-md-3">
+                <strong>Total Quantity</strong>
+                <br />
+                @Model.TOTAL_QUANTITY @Model.UNIT
+            </div>
+
+            <div class="col-md-3">
+                <strong>Current Quantity</strong>
+                <br />
+                @Model.CURRENT_QUANTITY @Model.UNIT
+            </div>
+
+            <div class="col-md-3">
+                <strong>Date Added</strong>
+                <br />
+                @(Model.DATE_OF_ENTRY?.ToString("dd-MMM-yyyy"))
+            </div>
+
+            <div class="col-md-3">
+                <strong>Remark</strong>
+                <br />
+                @Model.REMARK
+            </div>
+
+        </div>
+        <hr />
+
+        <h5>Issue Item</h5>
+
+        <form method="post"
+              action="/MAS/IssueItem">
+
+            <input type="hidden"
+                   name="ITEM_ID"
+                   value="@Model.ITEM_ID" />
+
+            <div class="row">
+
+                <div class="col-md-3">
+                    <label>Issued To</label>
+
+                    <input name="ISSUED_TO"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label>Issued By</label>
+
+                    <input name="ISSUED_BY"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label>Quantity</label>
+
+                    <input name="USED_QUANTITY"
+                           type="number"
+                           min="1"
+                           max="@Model.CURRENT_QUANTITY"
+                           class="form-control" />
+                </div>
+
+                <div class="col-md-3">
+                    <label>Remark</label>
+
+                    <input name="REMARK"
+                           class="form-control" />
+                </div>
+
+            </div>
+
+            <button type="submit"
+                    class="btn btn-danger mt-3">
+                Issue Item
+            </button>
+
+        </form>
+
+        <hr />
+
+        <h5>Restock</h5>
+
+        <form method="post"
+              action="/MAS/RestockItem">
+
+            <input type="hidden"
+                   name="itemId"
+                   value="@Model.ITEM_ID" />
+
+            <div class="row">
+
+                <div class="col-md-4">
+
+                    <input type="number"
+                           min="1"
+                           name="quantity"
+                           class="form-control"
+                           placeholder="Quantity to Add" />
+
+                </div>
+
+                <div class="col-md-2">
+
+                    <button type="submit"
+                            class="btn btn-success">
+                        Restock
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
+
+        <hr />
+
+        <h5>Issue History</h5>
+
+        <table class="table table-bordered">
+
+            <thead>
+
+                <tr>
+                    <th>Date</th>
+                    <th>Issued To</th>
+                    <th>Issued By</th>
+                    <th>Quantity</th>
+                    <th>Remark</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @if (history != null && history.Any())
+                {
+                    foreach (var item in history)
+                    {
+                        <tr>
+
+                            <td>
+                                @(item.DATE_USED?.ToString("dd-MMM-yyyy"))
+                            </td>
+
+                            <td>@item.ISSUED_TO</td>
+
+                            <td>@item.ISSUED_BY</td>
+
+                            <td>@item.USED_QUANTITY</td>
+
+                            <td>@item.REMARK</td>
+
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5"
+                            class="text-center">
+                            No issue history found.
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>

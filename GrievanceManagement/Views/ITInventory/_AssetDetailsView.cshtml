@@ -1,0 +1,42 @@
+﻿@model ITManagement.Models.ITInventory
+
+<div class="detail-group mb-3">
+    <h5 class="text-secondary">System Info</h5>
+    <p><b>Asset ID:</b> @Model.AssetId</p>
+    <p><b>Type:</b> @Model.AssetType</p>
+    <p><b>Model:</b> @Model.Model</p>
+    @if (!string.IsNullOrEmpty(Model.DeviceName))
+    {
+        <p><b>Device Name:</b> @Model.DeviceName</p>
+    }
+</div>
+
+<div class="detail-group mb-3">
+    <h5 class="text-secondary">User Info</h5>
+
+    @if (!string.IsNullOrEmpty(Model.EmpNo))
+    {
+        <p><b>Employee No:</b> @Model.EmpNo</p>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.EmpName))
+    {
+        <p><b>Employee Name:</b> @Model.EmpName</p>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.Username))
+    {
+        <p><b>Username:</b> @Model.Username</p>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.Password))
+    {
+        <p>
+            <b>Password:</b>
+            <span id="viewPwd" data-pass="@Model.Password">****</span>
+            <button class="btn btn-sm btn-outline-secondary" id="toggleViewPwd">Show</button>
+        </p>
+    }
+
+    <p><b>Department:</b> @Model.Department</p>
+</div>
